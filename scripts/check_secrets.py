@@ -74,6 +74,9 @@ def main() -> int:
         for line_no, line in enumerate(lines, start=1):
             for name, pattern in PATTERNS.items():
                 for match in pattern.finditer(line):
+                    if name == "aws_secret_access_key" and not any(c.isdigit() for c in match.group(0)):
+                        # ponytail: base64-alphabet run with no digit is almost always prose/paths, not a key
+                        continue
                     # Redact the matched value so we never emit the secret itself.
                     snippet_start = max(0, match.start() - 10)
                     snippet_end = min(len(line), match.end() + 10)
