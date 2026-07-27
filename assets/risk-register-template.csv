@@ -1,0 +1,2 @@
+finding_id,domain,title,observed_condition,evidence_classification,confidence,affected_systems,business_capability,technical_consequence,business_consequence,likelihood,severity,compensating_controls,recommendation,effort,remediation_horizon,owner,transaction_impact,status,evidence_references
+F-001,Architecture,,,,,,,,,possible,moderate,,,,small,31-90 days,,remediation,open

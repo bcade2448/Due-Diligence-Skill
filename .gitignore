@@ -1,0 +1,15 @@
+# Generated due-diligence outputs
+evidence-manifest.json
+repository-analysis.json
+dependency-inventory.json
+bus-factor.json
+license-inspection.json
+secret-scan.json
+container-inspection.json
+iac-coverage.json
+api-surface.json
+migration-consistency.json
+test-coverage.json
+model-artifacts.json
+compiled-findings.json
+compiled-findings.md

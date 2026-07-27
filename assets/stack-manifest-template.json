@@ -1,0 +1,207 @@
+{
+  "manifest_version": "1.0.0",
+  "target": {
+    "name": "",
+    "review_context": "",
+    "review_date": "",
+    "reviewer": ""
+  },
+  "evidence_summary": {
+    "provided": [],
+    "unavailable": [],
+    "outdated": [],
+    "independently_verified": []
+  },
+  "languages": [
+    {
+      "name": "",
+      "share": 0.0,
+      "primary_use": "",
+      "evidence_status": ""
+    }
+  ],
+  "frameworks": [
+    {
+      "name": "",
+      "language": "",
+      "purpose": "",
+      "evidence_status": ""
+    }
+  ],
+  "applications": {
+    "frontend": [
+      {
+        "name": "",
+        "framework": "",
+        "platform": "",
+        "evidence_status": ""
+      }
+    ],
+    "mobile": [
+      {
+        "name": "",
+        "framework": "",
+        "platform": "",
+        "evidence_status": ""
+      }
+    ],
+    "backend_services": [
+      {
+        "name": "",
+        "language": "",
+        "framework": "",
+        "responsibilities": [],
+        "evidence_status": ""
+      }
+    ]
+  },
+  "data_stores": [
+    {
+      "name": "",
+      "type": "",
+      "engine": "",
+      "purpose": "",
+      "owner": "",
+      "criticality": "",
+      "evidence_status": ""
+    }
+  ],
+  "cloud_and_infrastructure": {
+    "providers": [
+      {
+        "name": "",
+        "services_used": [],
+        "evidence_status": ""
+      }
+    ],
+    "infrastructure_as_code": [
+      {
+        "tool": "",
+        "files": [],
+        "coverage_note": "",
+        "evidence_status": ""
+      }
+    ],
+    "containers": [
+      {
+        "base_image": "",
+        "exposed_ports": [],
+        "has_healthcheck": false,
+        "evidence_status": ""
+      }
+    ],
+    "networking": {
+      "public_exposure": "",
+      "segments": [],
+      "evidence_status": ""
+    }
+  },
+  "identity_and_access": {
+    "authentication": "",
+    "authorization": "",
+    "identity_provider": "",
+    "mfa": "",
+    "evidence_status": ""
+  },
+  "third_party_services": [
+    {
+      "name": "",
+      "purpose": "",
+      "transferable": "",
+      "criticality": "",
+      "evidence_status": ""
+    }
+  ],
+  "ai_ml": {
+    "models_in_production": [
+      {
+        "name": "",
+        "framework": "",
+        "artifact_location": "",
+        "serving_infrastructure": "",
+        "evidence_status": ""
+      }
+    ],
+    "data_pipeline": "",
+    "monitoring": "",
+    "evidence_status": ""
+  },
+  "data_pipelines": [
+    {
+      "name": "",
+      "purpose": "",
+      "orchestrator": "",
+      "sources": [],
+      "destinations": [],
+      "evidence_status": ""
+    }
+  ],
+  "observability": {
+    "metrics": "",
+    "logs": "",
+    "traces": "",
+    "alerting": "",
+    "dashboards": [],
+    "evidence_status": ""
+  },
+  "ci_cd": {
+    "system": "",
+    "pipelines": [],
+    "deployment_strategy": "",
+    "rollback_strategy": "",
+    "evidence_status": ""
+  },
+  "testing": {
+    "unit_tests": "",
+    "integration_tests": "",
+    "performance_tests": "",
+    "security_tests": "",
+    "coverage_signal": "",
+    "evidence_status": ""
+  },
+  "dependencies": {
+    "open_source": [
+      {
+        "ecosystem": "",
+        "name": "",
+        "constraint": "",
+        "license": "",
+        "direct": true,
+        "evidence_status": ""
+      }
+    ],
+    "commercial": [
+      {
+        "name": "",
+        "purpose": "",
+        "contract_transferable": "",
+        "evidence_status": ""
+      }
+    ],
+    "end_of_life": [
+      {
+        "name": "",
+        "current_version": "",
+        "risk_note": "",
+        "evidence_status": ""
+      }
+    ]
+  },
+  "licensing": {
+    "primary_project_license": "",
+    "license_files": [],
+    "review_required": [],
+    "evidence_status": ""
+  },
+  "ownership": {
+    "engineering_organization": "",
+    "critical_system_owners": [
+      {
+        "system": "",
+        "owner_role": "",
+        "backup_owner_role": "",
+        "evidence_status": ""
+      }
+    ]
+  }
+}

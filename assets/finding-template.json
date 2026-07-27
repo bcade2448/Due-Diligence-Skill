@@ -1,0 +1,23 @@
+[
+  {
+    "id": "F-001",
+    "domain": "architecture",
+    "title": "Replace with concise finding title",
+    "observed_condition": "Describe only what the evidence supports.",
+    "evidence_classification": "verified",
+    "confidence": "strong",
+    "affected_systems": ["service-name"],
+    "business_capability": "customer workflow or operational capability",
+    "technical_consequence": "technical consequence",
+    "business_consequence": "business consequence",
+    "likelihood": "possible",
+    "severity": "moderate",
+    "compensating_controls": ["existing control"],
+    "recommendation": "Specific corrective action and validation method.",
+    "effort": "small",
+    "remediation_horizon": "31-90 days",
+    "owner": "role",
+    "transaction_impact": "remediation",
+    "evidence_references": ["E-001"]
+  }
+]
