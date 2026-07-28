@@ -1,4 +1,4 @@
-# Tech Stack Due Diligence
+# Tech Stack Due Diligence Skill
 
 A reusable, evidence-based technical due diligence system. It behaves like a senior CTO, security architect, and software diligence consultant working from a standardized playbook.
 
