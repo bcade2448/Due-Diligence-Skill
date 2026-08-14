@@ -15,6 +15,17 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+# Default outputs land in ./.diligence/ rather than the caller's working
+# directory. These scripts are routinely pointed at a repository under review,
+# and writing analysis artifacts into someone else's tree is both surprising and
+# a source of accidental commits.
+DEFAULT_OUTPUT_DIR = Path(".diligence")
+
+
+def _ensure_parent(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
 ROOT = Path(__file__).resolve().parent
 
 SCRIPTS = [
@@ -78,17 +89,35 @@ SCRIPTS = [
 ]
 
 
-def should_run(entry: dict[str, Any], repo: Path) -> bool:
+def should_run(entry: dict[str, Any], repo: Path) -> tuple[bool, str]:
+    """Return (run, reason). The reason is recorded verbatim in the manifest.
+
+    A skip reason must say which precondition failed. "not triggered by
+    repository signals" was previously emitted for every skip, which sent at
+    least one reviewer looking in the wrong place: the real cause was that .git
+    is a FILE, not a directory, in a git worktree.
+    """
     if entry.get("always"):
-        return True
+        return True, "always"
     if "requires_dir" in entry:
-        return (repo / entry["requires_dir"]).is_dir()
+        target = entry["requires_dir"]
+        # .git is a file in worktrees and submodules, so exists() not is_dir().
+        if (repo / target).exists():
+            return True, f"{target} present"
+        return False, f"precondition not met: {target} not found at repository root"
     if "requires_file" in entry:
         names = entry["requires_file"]
         if isinstance(names, str):
             names = [names]
-        return any((repo / name).is_file() for name in names)
-    return True
+        found = [n for n in names if (repo / n).is_file()]
+        if found:
+            return True, f"{found[0]} present"
+        return False, (
+            f"precondition not met: none of {', '.join(names)} at repository root. "
+            "Nested files are not detected; run this script directly against the "
+            "subdirectory if the project keeps them elsewhere."
+        )
+    return True, "no precondition"
 
 
 def run_script(repo: Path, script: str) -> dict[str, Any]:
@@ -128,7 +157,7 @@ def run_script(repo: Path, script: str) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", default=".")
-    parser.add_argument("--output", default="evidence-manifest.json")
+    parser.add_argument("--output", default=str(DEFAULT_OUTPUT_DIR / "evidence-manifest.json"))
     args = parser.parse_args()
     repo = Path(args.root).resolve()
 
@@ -143,12 +172,13 @@ def main() -> int:
     }
 
     for entry in SCRIPTS:
-        if not should_run(entry, repo):
+        run, reason = should_run(entry, repo)
+        if not run:
             manifest["scripts"].append({
                 "name": entry["name"],
                 "script": entry["script"],
                 "ran": False,
-                "reason": "not triggered by repository signals",
+                "reason": reason,
             })
             continue
         result = run_script(repo, entry["script"])
@@ -159,13 +189,30 @@ def main() -> int:
             "result": result,
         })
 
-    Path(args.output).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    _ensure_parent(Path(args.output)).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    skipped = [s for s in manifest["scripts"] if not s.get("ran")]
+    failed = [s for s in manifest["scripts"]
+              if s.get("ran") and (s.get("result") or {}).get("status") != "success"]
     print(json.dumps({
         "root": str(repo),
-        "scripts_run": sum(1 for s in manifest["scripts"] if s.get("ran")),
-        "scripts_skipped": sum(1 for s in manifest["scripts"] if not s.get("ran")),
+        "scripts_run": len(manifest["scripts"]) - len(skipped),
+        "scripts_skipped": len(skipped),
         "output": str(Path(args.output).resolve()),
     }, indent=2))
+    # Skips and failures are surfaced on stderr as well as in the manifest. A
+    # silently absent analysis reads downstream as "nothing to report", which is
+    # the opposite of what a skip means.
+    for s in skipped:
+        print(f"SKIPPED {s['name']}: {s['reason']}", file=sys.stderr)
+    for s in failed:
+        r = s.get("result") or {}
+        print(f"FAILED  {s['name']}: {r.get('status')} {r.get('error', '')}".rstrip(), file=sys.stderr)
+    if skipped or failed:
+        print(
+            f"\n{len(skipped)} skipped, {len(failed)} failed. Review these before "
+            "treating the manifest as complete coverage.",
+            file=sys.stderr,
+        )
     return 0
 
 
