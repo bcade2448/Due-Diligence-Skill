@@ -12,6 +12,17 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+# Default outputs land in ./.diligence/ rather than the caller's working
+# directory. These scripts are routinely pointed at a repository under review,
+# and writing analysis artifacts into someone else's tree is both surprising and
+# a source of accidental commits.
+DEFAULT_OUTPUT_DIR = Path(".diligence")
+
+
+def _ensure_parent(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
 
 def split_identity(identity: str) -> tuple[str, str]:
     """Split "Name <email>" into a normalized (name, email) pair."""
@@ -57,7 +68,7 @@ def run_git(root: Path, args: list[str]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", default=".")
-    parser.add_argument("--output", default="bus-factor.json")
+    parser.add_argument("--output", default=str(DEFAULT_OUTPUT_DIR / "bus-factor.json"))
     parser.add_argument("--since", help="Git date expression, e.g. '24 months ago'")
     parser.add_argument("--threshold", type=float, default=0.5, help="Cumulative contribution share used for the estimate")
     args = parser.parse_args(); root = Path(args.root).resolve()
@@ -78,7 +89,7 @@ def main() -> int:
             "contributors": [],
             "error": f"Git history unavailable: {exc}",
         }
-        Path(args.output).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        _ensure_parent(Path(args.output)).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(payload["summary"], indent=2)); return 0
     commits: Counter[str] = Counter(); lines: Counter[str] = Counter(); current = None
     for raw in text.splitlines():
@@ -122,7 +133,7 @@ def main() -> int:
         "possible_identity_collisions": collisions,
         "contributors_needed_for_threshold": details, "contributors": all_details,
     }
-    Path(args.output).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    _ensure_parent(Path(args.output)).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(payload["summary"], indent=2)); return 0
 
 

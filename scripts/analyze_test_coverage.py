@@ -13,6 +13,17 @@ import sys
 from pathlib import Path
 from typing import Any
 
+# Default outputs land in ./.diligence/ rather than the caller's working
+# directory. These scripts are routinely pointed at a repository under review,
+# and writing analysis artifacts into someone else's tree is both surprising and
+# a source of accidental commits.
+DEFAULT_OUTPUT_DIR = Path(".diligence")
+
+
+def _ensure_parent(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
 SKIP_DIRS = {".git", ".hg", ".svn", "node_modules", "vendor", ".venv", "venv", "dist", "build", "target", "coverage", "__pycache__"}
 
 TEST_PATTERNS = (
@@ -76,7 +87,7 @@ def parse_coverage_json(path: Path) -> dict[str, Any] | None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", default=".")
-    parser.add_argument("--output", default="test-coverage.json")
+    parser.add_argument("--output", default=str(DEFAULT_OUTPUT_DIR / "test-coverage.json"))
     args = parser.parse_args()
     root = Path(args.root).resolve()
 
@@ -130,7 +141,7 @@ def main() -> int:
         "coverage_reports": coverage_reports,
         "test_config_signals": config_signals,
     }
-    Path(args.output).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    _ensure_parent(Path(args.output)).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(payload["summary"], indent=2))
     return 0
 

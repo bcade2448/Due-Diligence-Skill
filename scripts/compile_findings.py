@@ -8,6 +8,17 @@ import sys
 from pathlib import Path
 from typing import Any
 
+# Default outputs land in ./.diligence/ rather than the caller's working
+# directory. These scripts are routinely pointed at a repository under review,
+# and writing analysis artifacts into someone else's tree is both surprising and
+# a source of accidental commits.
+DEFAULT_OUTPUT_DIR = Path(".diligence")
+
+
+def _ensure_parent(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
 SEVERITY = {"informational": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
 LIKELIHOOD = {"rare": 0, "unlikely": 1, "possible": 2, "likely": 3, "almost-certain": 4}
 CONFIDENCE = {"weak": 1, "moderate": 2, "strong": 3}
@@ -25,7 +36,7 @@ def load(path: Path) -> list[dict[str, Any]]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", nargs="+")
-    parser.add_argument("--output", default="compiled-findings.json")
+    parser.add_argument("--output", default=str(DEFAULT_OUTPUT_DIR / "compiled-findings.json"))
     parser.add_argument("--markdown")
     args = parser.parse_args(); findings = []; errors = []
     for name in args.inputs:
@@ -66,7 +77,7 @@ def main() -> int:
         "critical_findings": critical,
         "findings_without_evidence_references": unreferenced,
     }, "findings": findings, "errors": errors}
-    Path(args.output).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    _ensure_parent(Path(args.output)).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     if args.markdown:
         lines = ["# Compiled Technical Due Diligence Findings", "", f"Valid findings: {len(findings)}", ""]
         if critical:
