@@ -53,8 +53,17 @@ def looks_like_migration_dir(path: Path, candidate_names: list[str]) -> bool:
 
 
 def extract_version(pattern: re.Pattern, filename: str) -> str | None:
+    """Return the captured version, or None.
+
+    The typeorm and liquibase patterns are extension matchers with no capture
+    group, so an unguarded match.group(1) raises IndexError and aborts the whole
+    run. Any repository with a migrations/ directory containing .ts files hit
+    this.
+    """
     match = pattern.match(filename)
-    return match.group(1) if match else None
+    if not match or not match.groups():
+        return None
+    return match.group(1)
 
 
 def main() -> int:
