@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any
 
 SEVERITY = {"informational": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
-LIKELIHOOD = {"unlikely": 1, "possible": 2, "likely": 3, "almost-certain": 4}
+LIKELIHOOD = {"rare": 0, "unlikely": 1, "possible": 2, "likely": 3, "almost-certain": 4}
 CONFIDENCE = {"weak": 1, "moderate": 2, "strong": 3}
-IMPACT = {"informational": 0, "remediation": 1, "condition-to-close": 2, "deal-threatening": 3}
+IMPACT = {"informational": 0, "remediation": 1, "valuation-adjustment": 2, "condition-to-close": 3, "deal-threatening": 4}
 REQUIRED = ["id", "title", "observed_condition", "evidence_classification", "confidence", "severity", "likelihood", "transaction_impact", "recommendation"]
 
 
@@ -51,11 +51,26 @@ def main() -> int:
     for f in findings:
         if f["id"] in seen: duplicates.append(f["id"])
         seen.add(f["id"])
-    findings.sort(key=lambda f: (f["priority_score"], SEVERITY[f["severity"]], CONFIDENCE[f["confidence"]]), reverse=True)
-    payload = {"summary": {"valid_findings": len(findings), "validation_errors": len(errors), "duplicate_ids": sorted(set(duplicates))}, "findings": findings, "errors": errors}
+    # Severity leads the sort. The rubric's own rule is "do not average away a
+    # critical finding", but a severity x likelihood product does exactly that: a
+    # critical/possible scores 8 while a high/almost-certain scores 12, so the
+    # only critical finding in a set can land fourth. Sorting severity-first keeps
+    # every critical at the top regardless of likelihood, with priority_score
+    # ordering within each severity band.
+    findings.sort(key=lambda f: (SEVERITY[f["severity"]], f["priority_score"], CONFIDENCE[f["confidence"]]), reverse=True)
+    critical = [f["id"] for f in findings if f["severity"] == "critical"]
+    unreferenced = [f["id"] for f in findings if not f.get("evidence_references")]
+    payload = {"summary": {
+        "valid_findings": len(findings), "validation_errors": len(errors),
+        "duplicate_ids": sorted(set(duplicates)),
+        "critical_findings": critical,
+        "findings_without_evidence_references": unreferenced,
+    }, "findings": findings, "errors": errors}
     Path(args.output).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     if args.markdown:
         lines = ["# Compiled Technical Due Diligence Findings", "", f"Valid findings: {len(findings)}", ""]
+        if critical:
+            lines += [f"> **{len(critical)} CRITICAL finding(s): {', '.join(critical)}** - these are listed first and must not be averaged into an aggregate score.", ""]
         for f in findings:
             lines += [f"## {f['id']}: {f['title']}", "", f"**Severity:** {f['severity']}  ", f"**Likelihood:** {f['likelihood']}  ", f"**Confidence:** {f['confidence']}  ", f"**Transaction impact:** {f['transaction_impact']}  ", f"**Priority score:** {f['priority_score']}", "", f["observed_condition"], "", "**Recommendation**", "", f["recommendation"], ""]
         Path(args.markdown).write_text("\n".join(lines) + "\n", encoding="utf-8")

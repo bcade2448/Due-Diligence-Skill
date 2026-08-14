@@ -26,6 +26,15 @@ MIGRATION_PATTERNS = [
     ("ef", re.compile(r"^(\d{14})_.+\.cs$"), ["Migrations"]),
 ]
 
+# Directory-name matching alone misses hand-rolled migration systems, which are
+# common and are exactly the thing a diligence reviewer must not undercount. This
+# detector keys on FILE SHAPE instead of directory name: a directory holding
+# several NNN_name.sql files is a numbered-SQL migration set wherever it lives.
+# Measured gap: a repo with 71 migrations in infra/sql/ reported 0 for this
+# system while false-matching five frameworks it does not use.
+CUSTOM_SQL_PATTERN = re.compile(r"^(\d{3,})[_-].+\.sql$", re.I)
+CUSTOM_SQL_MIN_FILES = 3
+
 
 def looks_like_migration_dir(path: Path, candidate_names: list[str]) -> bool:
     parts = [p.lower() for p in path.parts]
@@ -52,6 +61,17 @@ def main() -> int:
         rel = dir_path.relative_to(root)
         if any(part in SKIP_DIRS for part in rel.parts):
             continue
+        sql_files = [p for p in dir_path.iterdir() if p.is_file() and CUSTOM_SQL_PATTERN.match(p.name)]
+        if len(sql_files) >= CUSTOM_SQL_MIN_FILES:
+            framework_hits.setdefault("custom-sql", []).append({
+                "directory": rel.as_posix(),
+                "migrations": [{
+                    "file": f.relative_to(root).as_posix(),
+                    "filename": f.name,
+                    "version": CUSTOM_SQL_PATTERN.match(f.name).group(1),
+                } for f in sorted(sql_files, key=lambda x: x.name)],
+            })
+
         for framework, pattern, candidate_names in MIGRATION_PATTERNS:
             if looks_like_migration_dir(dir_path, candidate_names):
                 files = [p for p in dir_path.iterdir() if p.is_file()]
@@ -97,9 +117,16 @@ def main() -> int:
                 if numeric_versions[i] - numeric_versions[i - 1] > 1:
                     gaps.append((numeric_versions[i - 1], numeric_versions[i]))
 
+        versioned = sum(1 for d in dirs for m in d["migrations"] if m["version"])
+        total = sum(len(d["migrations"]) for d in dirs)
         analysis[framework] = {
             "directories": len(dirs),
-            "total_migrations": sum(len(d["migrations"]) for d in dirs),
+            "total_migrations": total,
+            "files_with_extracted_version": versioned,
+            # A framework whose pattern extracted no versions matched on directory
+            # name alone. Reporting that as "detected" invents a stack the project
+            # does not use, so it is labelled rather than asserted.
+            "signal": "confirmed" if versioned else "weak-directory-name-match-only",
             "duplicate_versions": duplicates,
             "sequence_gaps": gaps,
         }
@@ -109,10 +136,12 @@ def main() -> int:
         "limitations": [
             "Repository-only scan; does not connect to databases or validate applied migrations.",
             "Version ordering is heuristic and may not reflect the actual migration tool semantics.",
-            "Custom migration naming conventions may be missed.",
+            "Custom migration naming conventions other than NNN_name.sql may be missed.",
+            "A framework listed under frameworks_weak_signal_only matched a directory name but no file versions; treat it as unconfirmed rather than as part of the stack.",
         ],
         "summary": {
-            "frameworks_detected": sorted(framework_hits.keys()),
+            "frameworks_detected": sorted(f for f, a in analysis.items() if a["signal"] == "confirmed"),
+            "frameworks_weak_signal_only": sorted(f for f, a in analysis.items() if a["signal"] != "confirmed"),
             "directories_with_migrations": sum(len(dirs) for dirs in framework_hits.values()),
             "total_migration_files": sum(len(d["migrations"]) for dirs in framework_hits.values() for d in dirs),
             "frameworks_with_duplicates": [f for f, a in analysis.items() if a["duplicate_versions"]],
