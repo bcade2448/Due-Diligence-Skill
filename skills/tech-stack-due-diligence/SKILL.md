@@ -123,9 +123,53 @@ Run the scripts in `../../scripts/` rather than relying solely on language-model
 - `compile_findings.py` — validate, normalize, and rank findings
 - `run_due_diligence.py` — orchestrator that runs the appropriate scripts and emits an evidence manifest
 
-Use `run_due_diligence.py` as the default entry point. Review the generated JSON outputs and incorporate them into the evidence inventory with appropriate classification and confidence.
+Use `run_due_diligence.py` as the default entry point. Script outputs default to
+`./.diligence/` rather than the working directory; add that path to the subject's
+ignore file, or pass `--output` explicitly, when running against a repository you
+do not own. Review the generated JSON outputs and incorporate them into the evidence inventory with appropriate classification and confidence.
 
-### 6. Identify risks and remediation
+### 6. Validate script output before it becomes evidence
+
+**Deterministic does not mean correct.** These scripts are heuristics over a file
+tree; each one has a failure mode that produces a confident, wrong number. Before
+any script result enters the evidence inventory, cross-check it against an
+independent method. A wrong count that reads as authoritative is worse than no
+count, because it survives into the report unchallenged.
+
+Minimum checks, each about one command:
+
+| Result | Independent check |
+|---|---|
+| Secret findings | Group by path prefix. Vendored, generated, lock and binary files dominate raw counts. Confirm at least one finding is a real credential before reporting a total. |
+| Migration count | List the actual migration directory. A hand-rolled `NNN_name.sql` runner is common and is reported separately from framework detection. |
+| Test file count | Re-count excluding vendored and cache directories. |
+| Bus factor | Read `possible_identity_collisions`. One person committing under several name/email spellings inflates the figure. |
+| License findings | Confirm the path is tracked in version control. Vendored provider and dependency licenses are not the subject's licensing posture. |
+| Dependency counts | Check `errors` for parser failures that silently dropped an ecosystem. |
+| Any skipped script | Read the skip `reason`. A skipped analysis is missing evidence, not a clean result. |
+
+Record every correction. Where script output was materially wrong, state that in
+the report — it tells the reader which numbers were independently derived and it
+is often the most useful section for the next reviewer.
+
+### 7. Verify findings adversarially
+
+Before findings become conclusions, try to **refute** each material one. A finding
+that is plausible, internally consistent, and wrong is the characteristic failure
+of this work, and it will not be caught by re-reading your own draft.
+
+For every finding rated `high` or `critical`, and for every finding that feeds a
+valuation or IP conclusion:
+
+1. State what evidence would have to be true for the finding to be false.
+2. Go and look for it.
+3. Record the result, including when the finding survives.
+
+Pay particular attention to findings that are unusually damaging to the subject. A
+diligence report that overstates weakness is as defective as one that overstates
+strength, and it is far more likely to be believed uncritically.
+
+### 8. Identify risks and remediation
 
 For each material finding, produce a structured record containing:
 
@@ -147,7 +191,7 @@ For each material finding, produce a structured record containing:
 
 Use `../../assets/finding-template.json` and `../../assets/risk-register-template.csv`.
 
-### 7. Produce transaction-level conclusions
+### 9. Produce transaction-level conclusions
 
 The final report must answer:
 
@@ -186,6 +230,19 @@ Generate up to five artifacts:
 
 ## Required behavior
 
+- **Configuration is not behavior.** A variable, manifest path, feature flag, or
+  environment value declares *intent*. Only the code that reads it establishes
+  what a system does. Before asserting that a platform *uses* something, trace
+  from the configuration to the dispatch path and confirm that code executes.
+  Configuration is routinely superseded at registration, overridden at deploy
+  time, or left in place after the feature it named was replaced — and a config
+  file is exactly the kind of authoritative-looking artifact that invites the
+  inference. This is the single most common way a technically careful review
+  reaches a confidently wrong conclusion about a product's core capability.
+- **Absence of evidence in one location is not absence of the control.** Before
+  reporting that something is undocumented or unaddressed, search the repository
+  for it. Reporting a gap the subject has already closed elsewhere damages the
+  report's credibility and is unfair to the subject.
 - Distinguish `verified`, `corroborated`, `management-reported`, `inferred`, `unknown`, and `contradicted` claims on every material statement.
 - State scope limitations and missing evidence explicitly.
 - Calibrate expectations to stage, product criticality, and customer obligations.
@@ -211,3 +268,7 @@ Before finalizing, confirm:
 - [ ] Confidence is stated independently of severity.
 - [ ] Transaction implications are clear for each material finding.
 - [ ] A third party could trace each conclusion to its evidence sources.
+- [ ] Every script-derived number was cross-checked by an independent method.
+- [ ] Every `high` and `critical` finding survived an explicit attempt to refute it.
+- [ ] No finding asserts runtime behavior on the basis of configuration alone.
+- [ ] Skipped scripts are recorded as missing evidence, not treated as clean results.

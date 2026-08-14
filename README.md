@@ -194,10 +194,16 @@ See `references/scoring-rubric.md` for full definitions and stage-adjusted targe
 3. **Map the stack** — produce a human-readable inventory and a `stack-manifest.json`.
 4. **Analyze major domains** — architecture, code quality, infrastructure, security, data, AI/ML, reliability, dependencies, team, roadmap.
 5. **Run deterministic analysis** — use the scripts to generate reproducible evidence signals.
-6. **Identify risks and remediation** — record structured findings with severity, likelihood, confidence, effort, horizon, owner, and transaction impact.
+6. **Validate script output** — cross-check every script-derived number against an independent method before it becomes evidence. These are heuristics; each has a failure mode that produces a confident wrong number.
+7. **Verify findings adversarially** — for every `high`/`critical` finding, state what would make it false and go look. A plausible, internally consistent, wrong finding is this work's characteristic failure.
+8. **Identify risks and remediation** — record structured findings with severity, likelihood, confidence, effort, horizon, owner, and transaction impact.
 7. **Produce transaction conclusions** — answer whether the platform supports the business plan, what was verified, and what must be resolved before closing.
 
 ## Important limitations
+
+**The scripts are heuristics and several have known failure modes that produce
+confident wrong numbers.** Step 6 of the workflow exists specifically to catch
+them. Do not paste raw script output into a report.
 
 - The scripts are signal generators, not proof of control effectiveness. Interpret them with appropriate confidence.
 - This system does not perform penetration tests, legal reviews, compliance certifications, or investment advice unless explicitly scoped.
